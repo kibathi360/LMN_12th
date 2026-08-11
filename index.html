@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="LMN PPMS — Planned Preventive Maintenance System by Lastmile Networks" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>LMN PPMS · Lastmile Networks</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:  '#f3faf5',
+              100: '#e4f3ea',
+              200: '#c5e4d0',
+              300: '#8fc9a3',
+              400: '#4a9e68',
+              500: '#2d7a4a',
+              600: '#009030',
+              700: '#007528',
+              800: '#005c20',
+              900: '#004a1a',
+              950: '#002e10'
+            },
+            navy: {
+              50:  '#f4f6f8',
+              100: '#e4e9ee',
+              200: '#c8d2dc',
+              300: '#a0b0c0',
+              400: '#7a8fa3',
+              500: '#5c738a',
+              600: '#475a6e',
+              700: '#374857',
+              800: '#283641',
+              900: '#1a242c',
+              950: '#0f161c'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            display: ['Inter', 'system-ui', 'sans-serif']
+          },
+          fontSize: {
+            '2xs': ['0.625rem',  { lineHeight: '0.875rem' }],
+            xs:   ['0.6875rem', { lineHeight: '1rem' }],
+            sm:   ['0.75rem',   { lineHeight: '1.125rem' }],
+            base: ['0.8125rem', { lineHeight: '1.25rem' }],
+            lg:   ['0.875rem',  { lineHeight: '1.375rem' }],
+            xl:   ['1rem',      { lineHeight: '1.5rem' }],
+            '2xl':['1.125rem',  { lineHeight: '1.5rem' }],
+            '3xl':['1.25rem',   { lineHeight: '1.625rem' }]
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; }
+    body { font-family: 'Inter', system-ui, sans-serif; font-size: 13px; font-feature-settings: "cv02", "cv03", "cv04", "cv11"; letter-spacing: -0.01em; background: #0f161c; }
+    .glass { background: rgba(26, 36, 44, 0.88); backdrop-filter: blur(14px); }
+    .status-overdue { @apply bg-red-500/10 text-red-400/90 border border-red-500/25; }
+    .status-due { @apply bg-amber-500/10 text-amber-400/90 border border-amber-500/25; }
+    .status-ok { @apply bg-brand-600/10 text-brand-400 border border-brand-600/25; }
+    .status-critical { @apply bg-rose-600/15 text-rose-300/90 border border-rose-500/30; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #0f161c; }
+    ::-webkit-scrollbar-thumb { background: #374857; border-radius: 2px; }
+    .card-hover { transition: all 0.15s ease; }
+    .card-hover:hover { box-shadow: 0 6px 20px -8px rgba(0, 144, 48, 0.12); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .fade-in { animation: fadeIn 0.25s ease forwards; }
+    input, select, textarea { font-size: 0.8125rem; }
+    .btn-primary { @apply bg-brand-600 hover:bg-brand-700 text-white font-medium rounded-lg transition; }
+    .star-btn { @apply text-slate-600 hover:text-amber-400 cursor-pointer text-base leading-none; }
+    .star-btn.on { @apply text-amber-400; }
+  </style>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body class="bg-navy-950 text-navy-200 min-h-screen antialiased">
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="fixed inset-0 z-[100] bg-navy-950 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md my-6">
+      <div class="text-center mb-6">
+        <img src="lmn-logo.jpeg" alt="Lastmile Networks" class="h-14 mx-auto object-contain mb-3" onerror="this.style.display='none'" />
+        <h1 class="text-xl font-semibold tracking-tight text-white">LMN PPMS</h1>
+        <p class="text-navy-400 text-sm mt-0.5">Planned Preventive Maintenance System</p>
+      </div>
+
+      <!-- Auth card -->
+      <div id="authCard" class="bg-navy-900 border border-navy-800 rounded-2xl shadow-2xl overflow-hidden">
+        <!-- Tabs -->
+        <div class="flex border-b border-navy-800">
+          <button id="tabLogin" onclick="showAuthTab('login')" class="flex-1 py-3 text-sm font-medium text-brand-400 border-b-2 border-brand-500 bg-navy-900/50">Sign in</button>
+          <button id="tabSignup" onclick="showAuthTab('signup')" class="flex-1 py-3 text-sm font-medium text-navy-400 hover:text-navy-200 border-b-2 border-transparent">Create account</button>
+        </div>
+
+        <div class="p-6">
+          <!-- LOGIN FORM -->
+          <div id="loginForm">
+            <div class="space-y-3.5">
+              <!-- Step 1: Property code -->
+              <div>
+                <label class="block text-2xs font-medium text-navy-300 mb-1.5 uppercase tracking-wide">Property code</label>
+                <div class="flex gap-2">
+                  <input id="propertyCode" type="text" value="ENKIPAI" class="flex-1 bg-navy-950 border border-navy-700 rounded-lg px-3.5 py-2.5 text-sm text-white uppercase tracking-wider placeholder-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500" placeholder="e.g. ENKIPAI" />
+                  <button type="button" onclick="verifyProperty()" class="px-3 py-2.5 bg-navy-800 hover:bg-navy-700 border border-navy-600 rounded-lg text-xs font-medium text-navy-200 whitespace-nowrap">Verify</button>
+                </div>
+                <p id="propertyHint" class="text-2xs text-navy-500 mt-1.5">Enter the property code first (demo: ENKIPAI, SAFARI, COAST)</p>
+                <p id="propertyName" class="text-xs text-brand-400 mt-1 hidden font-medium"></p>
+              </div>
+              <div class="border-t border-navy-800 pt-3.5 space-y-3.5" id="credentialsBlock">
+              <div>
+                <label class="block text-2xs font-medium text-navy-300 mb-1.5 uppercase tracking-wide">Email</label>
+                <input id="loginEmail" type="email" value="ops@lastmilenetworks.co.ke" class="w-full bg-navy-950 border border-navy-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500" placeholder="you@company.com" />
+              </div>
+              <div>
+                <label class="block text-2xs font-medium text-navy-300 mb-1.5 uppercase tracking-wide">Password</label>
+                <input id="loginPass" type="password" value="demo1234" class="w-full bg-navy-950 border border-navy-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500" placeholder="••••••••" />
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <label class="flex items-center gap-2 text-navy-400 cursor-pointer"><input type="checkbox" checked class="rounded border-navy-600 text-brand-500 focus:ring-brand-500/30" /> Remember me</label>
+                <a href="#" class="text-brand-400 hover:text-brand-300">Forgot password?</a>
+              </div>
+              <button onclick="doLogin()" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold rounded-lg transition shadow-lg shadow-brand-900/30">Sign in to property</button>
+              </div>
+            </div>
+
+            <div class="relative my-5">
+              <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-navy-700"></div></div>
+              <div class="relative flex justify-center text-2xs uppercase tracking-wider"><span class="bg-navy-900 px-3 text-navy-500">Or continue with</span></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="oauthLogin('google')" class="flex items-center justify-center gap-2 py-2.5 rounded-lg border border-navy-700 bg-navy-950 hover:bg-navy-800 text-sm text-navy-200 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#EA4335" d="M5.27 9.76A7.08 7.08 0 0 1 12 5c1.74 0 3.31.63 4.54 1.66l3.4-3.4A11.93 11.93 0 0 0 12 0C7.39 0 3.4 2.69 1.35 6.6l3.92 3.16z"/><path fill="#34A853" d="M16.04 18.01A6.9 6.9 0 0 1 12 19c-2.95 0-5.46-1.9-6.38-4.54l-3.92 3.02A11.96 11.96 0 0 0 12 24c3.04 0 5.78-1.04 7.9-2.81l-3.86-3.18z"/><path fill="#4A90E2" d="M19.9 21.19A11.9 11.9 0 0 0 24 12c0-.75-.07-1.48-.2-2.18H12v4.36h6.74a5.76 5.76 0 0 1-2.5 3.77l3.66 3.24z"/><path fill="#FBBC05" d="M5.62 14.46A6.97 6.97 0 0 1 5 12c0-.86.16-1.69.45-2.45L1.52 6.4A11.94 11.94 0 0 0 0 12c0 1.93.46 3.75 1.28 5.37l4.34-2.91z"/></svg>
+                Google
+              </button>
+              <button onclick="oauthLogin('microsoft')" class="flex items-center justify-center gap-2 py-2.5 rounded-lg border border-navy-700 bg-navy-950 hover:bg-navy-800 text-sm text-navy-200 transition">
+                <svg class="w-4 h-4" viewBox="0 0 23 23"><path fill="#f35325" d="M1 1h10v10H1z"/><path fill="#81bc06" d="M12 1h10v10H12z"/><path fill="#05a6f0" d="M1 12h10v10H1z"/><path fill="#ffba08" d="M12 12h10v10H12z"/></svg>
+                Microsoft
+              </button>
+            </div>
+          </div>
+
+          <!-- SIGNUP FORM -->
+          <div id="signupForm" class="hidden">
+            <div class="space-y-3.5">
+              <div>
+                <label class="block text-2xs font-medium text-navy-300 mb-1.5 uppercase tracking-wide">Property code</label>
+                <input id="signupPropertyCode" type="text" value="ENKIPAI" class="w-full bg-navy-950 border border-navy-700 rounded-lg px-3.5 py-2.5 text-sm text-white uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500" placeholder="e.g. ENKIPAI" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-2xs font-medium text-navy-300 mb-1.5 uppercase tracking-wide">First name</label>
+                  <input type="text" class="w-full bg-navy-950 border border-navy-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500" placeholder="Jane" />
+                </div>
+                <div>
+                  <label class="block text-2xs font-medium text-navy-300 mb-1.5 uppercase tracking-wide">Last name</label>
+                  <input type="text" class="w-full bg-navy-950 border border-navy-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500" placeholder="Doe" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-2xs font-medium text-navy-300 mb-1.5 uppercase tracking-wide">Work email</label>
+                <input type="email" class="w-full bg-navy-950 border border-navy-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500" placeholder="you@company.com" />
+              </div>
+              <div>
+                <label class="block text-2xs font-medium text-navy-300 mb-1.5 uppercase tracking-wide">Password</label>
+                <input type="password" class="w-full bg-navy-950 border border-navy-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500" placeholder="Min. 8 characters" />
+              </div>
+              <div>
+                <label class="block text-2xs font-medium text-navy-300 mb-1.5 uppercase tracking-wide">Role</label>
+                <select class="w-full bg-navy-950 border border-navy-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500">
+                  <option value="staff">Staff / Operations</option>
+                  <option value="technician">Technician</option>
+                  <option value="contractor">Contractor</option>
+                </select>
+              </div>
+              <button onclick="doSignup()" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold rounded-lg transition shadow-lg shadow-brand-900/30">Create account</button>
+            </div>
+            <div class="relative my-5">
+              <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-navy-700"></div></div>
+              <div class="relative flex justify-center text-2xs uppercase tracking-wider"><span class="bg-navy-900 px-3 text-navy-500">Or sign up with</span></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="oauthLogin('google')" class="flex items-center justify-center gap-2 py-2.5 rounded-lg border border-navy-700 bg-navy-950 hover:bg-navy-800 text-sm text-navy-200 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#EA4335" d="M5.27 9.76A7.08 7.08 0 0 1 12 5c1.74 0 3.31.63 4.54 1.66l3.4-3.4A11.93 11.93 0 0 0 12 0C7.39 0 3.4 2.69 1.35 6.6l3.92 3.16z"/><path fill="#34A853" d="M16.04 18.01A6.9 6.9 0 0 1 12 19c-2.95 0-5.46-1.9-6.38-4.54l-3.92 3.02A11.96 11.96 0 0 0 12 24c3.04 0 5.78-1.04 7.9-2.81l-3.86-3.18z"/><path fill="#4A90E2" d="M19.9 21.19A11.9 11.9 0 0 0 24 12c0-.75-.07-1.48-.2-2.18H12v4.36h6.74a5.76 5.76 0 0 1-2.5 3.77l3.66 3.24z"/><path fill="#FBBC05" d="M5.62 14.46A6.97 6.97 0 0 1 5 12c0-.86.16-1.69.45-2.45L1.52 6.4A11.94 11.94 0 0 0 0 12c0 1.93.46 3.75 1.28 5.37l4.34-2.91z"/></svg>
+                Google
+              </button>
+              <button onclick="oauthLogin('microsoft')" class="flex items-center justify-center gap-2 py-2.5 rounded-lg border border-navy-700 bg-navy-950 hover:bg-navy-800 text-sm text-navy-200 transition">
+                <svg class="w-4 h-4" viewBox="0 0 23 23"><path fill="#f35325" d="M1 1h10v10H1z"/><path fill="#81bc06" d="M12 1h10v10H12z"/><path fill="#05a6f0" d="M1 12h10v10H1z"/><path fill="#ffba08" d="M12 12h10v10H12z"/></svg>
+                Microsoft
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Role picker (shown after successful auth in demo) -->
+      <div id="rolePicker" class="hidden mt-4 bg-navy-900 border border-navy-800 rounded-2xl p-5">
+        <p class="text-xs font-medium text-navy-300 mb-3 uppercase tracking-wide">Select workspace role</p>
+        <div class="space-y-2">
+          <button onclick="loginAs('staff')" class="w-full flex items-center gap-3 p-3 rounded-xl bg-navy-950 hover:bg-brand-600/15 border border-navy-700 hover:border-brand-500/40 transition text-left">
+            <div class="w-9 h-9 rounded-lg bg-brand-500/20 flex items-center justify-center text-base">👔</div>
+            <div>
+              <p class="text-sm font-medium text-white">Staff / Operations</p>
+              <p class="text-2xs text-navy-400">Full system access</p>
+            </div>
+          </button>
+          <button onclick="loginAs('technician')" class="w-full flex items-center gap-3 p-3 rounded-xl bg-navy-950 hover:bg-brand-600/15 border border-navy-700 hover:border-brand-500/40 transition text-left">
+            <div class="w-9 h-9 rounded-lg bg-brand-500/20 flex items-center justify-center text-base">🔧</div>
+            <div>
+              <p class="text-sm font-medium text-white">Technician (Individual)</p>
+              <p class="text-2xs text-navy-400">Assigned plant · Tickets · Invoices · Rate offers</p>
+            </div>
+          </button>
+          <button onclick="loginAs('contractor')" class="w-full flex items-center gap-3 p-3 rounded-xl bg-navy-950 hover:bg-brand-600/15 border border-navy-700 hover:border-brand-500/40 transition text-left">
+            <div class="w-9 h-9 rounded-lg bg-amber-500/20 flex items-center justify-center text-base">🏗️</div>
+            <div>
+              <p class="text-sm font-medium text-white">Contractor (Company)</p>
+              <p class="text-2xs text-navy-400">Company account · Scope · Competitive rates</p>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <p class="text-center text-2xs text-navy-600 mt-5">Lastmile Networks · LMN PPMS v1.4 · Demo</p>
+    </div>
+  </div>
+
+  <!-- Install Banner (PC + Mobile, YCS-style) -->
+  <div id="installBanner" class="hidden fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:w-[26rem] z-50 glass border border-brand-500/40 rounded-2xl p-4 shadow-2xl">
+    <div class="flex items-start gap-3">
+      <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shrink-0 shadow-lg shadow-brand-900/40">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+      </div>
+      <div class="flex-1">
+        <p class="font-semibold text-sm text-white">Install LMN PPMS App</p>
+        <p class="text-xs text-slate-400 mt-0.5">Desktop (PC) or mobile — works offline like a native app</p>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button id="installBtn" class="px-3.5 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold rounded-lg transition shadow-md shadow-brand-900/30">Install now</button>
+          <button type="button" onclick="showInstallHelp()" class="px-3 py-2 bg-navy-800 hover:bg-navy-700 text-navy-200 text-xs font-medium rounded-lg border border-navy-600">How to install</button>
+          <button id="dismissInstall" class="px-2 py-2 text-slate-500 hover:text-white text-xs">Later</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="installHelpModal" class="hidden fixed inset-0 z-[120] bg-black/70 flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+    <div class="bg-navy-900 border border-navy-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-semibold text-white mb-3">Install on PC & mobile</h3>
+      <div class="space-y-3 text-sm text-slate-300">
+        <p><strong class="text-brand-400">Windows / Mac (Chrome or Edge)</strong><br/>Use the install icon in the address bar, or menu → <em>Install LMN PPMS</em>. Opens in its own window like a desktop app.</p>
+        <p><strong class="text-brand-400">Android (Chrome)</strong><br/>Menu → <em>Install app</em> / <em>Add to Home screen</em>.</p>
+        <p><strong class="text-brand-400">iPhone / iPad (Safari)</strong><br/>Share → <em>Add to Home Screen</em>.</p>
+      </div>
+      <button onclick="document.getElementById('installHelpModal').classList.add('hidden')" class="mt-5 w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold rounded-xl">Got it</button>
+    </div>
+  </div>
+
+  <div class="flex h-screen overflow-hidden">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="w-64 bg-navy-900/90 border-r border-navy-800 flex flex-col shrink-0 transition-all duration-300">
+      <div class="p-4 border-b border-navy-800">
+        <div class="flex items-center gap-3">
+          <img src="lmn-logo.jpeg" alt="LMN" class="h-9 w-auto object-contain rounded" onerror="this.style.display='none'" />
+          <div>
+            <h1 class="font-semibold text-base tracking-tight text-white">LMN PPMS</h1>
+            <p class="text-2xs text-navy-500 uppercase tracking-wider">Lastmile Networks</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+        <button data-view="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-brand-600/20 text-brand-400 border border-brand-500/30">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          Dashboard
+        </button>
+        <button data-view="equipment" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+          All Equipment
+        </button>
+        <button data-view="calendar" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Service Calendar
+        </button>
+        <button data-view="reports" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Audit Reports
+        </button>
+        <button data-view="finance" class="nav-btn staff-only w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Finance & Costs
+        </button>
+        <button data-view="reminders" class="nav-btn staff-only w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          Reminders
+        </button>
+        <button data-view="integrations" class="nav-btn staff-only w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/></svg>
+          Integrations
+        </button>
+        <button data-view="utilities" class="nav-btn staff-only w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Utilities & OPEX
+        </button>
+        <button data-view="tickets" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+          Work Tickets
+        </button>
+        <button data-view="invoices" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+          Invoices
+        </button>
+        <button data-view="rates" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+          Rate Board
+        </button>
+        <button data-view="vendors" class="nav-btn staff-only w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+          Vendors
+        </button>
+        <button data-view="users" class="nav-btn staff-only w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          Users & Privileges
+        </button>
+        <button data-view="backoffice" class="nav-btn staff-only w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+          Back Office
+        </button>
+
+        <div class="pt-4 pb-2 px-3 staff-only">
+          <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Departments</p>
+        </div>
+        <div id="deptList" class="space-y-0.5 staff-only"></div>
+      </nav>
+
+      <div class="p-4 border-t border-navy-800">
+        <div class="bg-gradient-to-br from-brand-900/40 to-navy-900 rounded-xl p-3 border border-brand-800/40">
+          <p class="text-xs font-semibold text-brand-300">Professional</p>
+          <p class="text-2xs text-navy-400 mt-0.5">Unlimited assets · Multi-site · API</p>
+          <button onclick="showPricing()" class="mt-2 w-full py-1.5 bg-brand-600 hover:bg-brand-500 text-white text-2xs font-semibold rounded-lg transition">Upgrade</button>
+        </div>
+        <p class="text-2xs text-navy-600 text-center mt-3">LMN PPMS v1.9</p>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+      <!-- Top bar -->
+      <header class="h-14 border-b border-navy-800 bg-navy-900/60 flex items-center justify-between px-5 shrink-0">
+        <div class="flex items-center gap-4">
+          <button id="menuToggle" class="lg:hidden p-2 rounded-lg hover:bg-slate-800">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div>
+            <h2 id="pageTitle" class="font-semibold text-lg">Dashboard</h2>
+            <p id="pageSubtitle" class="text-xs text-slate-500">Real-time preventive maintenance overview</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="relative hidden md:block">
+            <input id="globalSearch" type="text" placeholder="Search equipment..." class="w-64 bg-slate-800/80 border border-slate-700 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 placeholder-slate-500" />
+            <svg class="w-4 h-4 absolute left-3.5 top-2.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <button onclick="exportCSV()" class="staff-only p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition" title="Export CSV">
+            <svg class="w-5 h-5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          </button>
+          <div class="flex items-center gap-2">
+            <div class="text-right hidden sm:block">
+              <p id="roleLabel" class="text-xs font-medium">Staff</p>
+              <p id="propertyLabel" class="text-[10px] text-slate-500">—</p>
+            </div>
+            <div id="roleAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-400 to-brand-700 flex items-center justify-center text-sm font-bold text-white shadow-lg">S</div>
+            <button onclick="logout()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white" title="Switch role">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <div id="content" class="flex-1 overflow-y-auto p-6 space-y-6"></div>
+    </main>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-semibold text-lg">Update Service Record</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="editForm" class="p-6 space-y-4">
+        <input type="hidden" id="editId" />
+        <div>
+          <label class="text-xs font-medium text-slate-400">Item</label>
+          <p id="editName" class="font-medium mt-0.5"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-medium text-slate-400">Last Serviced</label>
+            <input type="date" id="editLast" class="mt-1 w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-400">Next Service</label>
+            <input type="date" id="editNext" class="mt-1 w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-400">Remarks</label>
+          <textarea id="editRemarks" rows="3" class="mt-1 w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 resize-none"></textarea>
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-medium rounded-xl transition">Save Changes</button>
+          <button type="button" onclick="closeModal()" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pricing Modal -->
+  <div id="pricingModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-semibold text-lg">LMN PPMS — Pricing</h3>
+        <button onclick="document.getElementById('pricingModal').classList.add('hidden')" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-6 grid md:grid-cols-3 gap-4">
+        <div class="rounded-xl border border-slate-700 p-5">
+          <p class="text-sm font-semibold text-slate-400">Starter</p>
+          <p class="text-3xl font-bold mt-2">$49<span class="text-sm font-normal text-slate-500">/mo</span></p>
+          <ul class="mt-4 space-y-2 text-sm text-slate-400">
+            <li>✓ 1 property</li>
+            <li>✓ Up to 200 assets</li>
+            <li>✓ Basic alerts</li>
+            <li>✓ CSV export</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border-2 border-brand-500 bg-brand-950/30 p-5 relative">
+          <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-brand-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">POPULAR</span>
+          <p class="text-sm font-semibold text-brand-400">Professional</p>
+          <p class="text-3xl font-bold mt-2">$149<span class="text-sm font-normal text-slate-500">/mo</span></p>
+          <ul class="mt-4 space-y-2 text-sm text-slate-300">
+            <li>✓ Up to 5 properties</li>
+            <li>✓ Unlimited assets</li>
+            <li>✓ Mobile app + offline</li>
+            <li>✓ CMMS / API access</li>
+            <li>✓ Audit-ready reports</li>
+            <li>✓ Role-based access</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border border-slate-700 p-5">
+          <p class="text-sm font-semibold text-slate-400">Enterprise</p>
+          <p class="text-3xl font-bold mt-2">Custom</p>
+          <ul class="mt-4 space-y-2 text-sm text-slate-400">
+            <li>✓ Unlimited properties</li>
+            <li>✓ White-label</li>
+            <li>✓ SSO / SLA</li>
+            <li>✓ On-prem option</li>
+            <li>✓ Dedicated success manager</li>
+          </ul>
+        </div>
+      </div>
+      <p class="text-center text-xs text-slate-500 pb-6">All plans include 14-day free trial · Cancel anytime · Built for hospitality</p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

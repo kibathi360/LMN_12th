@@ -1,0 +1,16 @@
+{
+  "name": "LMN PPMS — Lastmile Networks",
+  "short_name": "LMN PPMS",
+  "description": "Planned Preventive Maintenance System by Lastmile Networks",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a1929",
+  "theme_color": "#009030",
+  "orientation": "any",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "categories": ["business", "productivity"],
+  "lang": "en"
+}
